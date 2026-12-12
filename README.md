@@ -13,6 +13,17 @@ images with dithering, 16-level grayscale and label layouts.
 [![CI](https://github.com/softovick/printwire-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/softovick/printwire-rs/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+## Hardware
+
+<p align="center">
+  <img src="assets/mxw01-en.svg" alt="Stylized MXW01 BLE thermal printer" width="640">
+</p>
+
+The tested unit is an **MXW01 / FunPrint** BLE thermal printer. These are
+unbranded rebrands, so there is no single manufacturer page. The unit used for
+testing was bought from [this Ozon listing](https://www.ozon.ru/product/mini-printer-5086709327-termotransfernyy-monohromnyy-5538669832/)
+(Russian marketplace). The illustration is generic, not a vendor photo.
+
 ## Documentation
 
 - [Architecture and adding drivers/transports](docs/architecture.md)

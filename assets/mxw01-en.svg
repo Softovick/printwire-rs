@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" role="img" aria-labelledby="title desc">
+  <title id="title">MXW01 BLE thermal printer</title>
+  <desc id="desc">Stylized white MXW01 thermal printer with a power button, USB-C port and a printed to-do list.</desc>
+  <rect width="800" height="420" rx="24" fill="#f6f8fa"/>
+  <rect x="1.5" y="1.5" width="797" height="417" rx="22.5" fill="none" stroke="#d0d7de" stroke-width="3"/>
+  <ellipse cx="400" cy="382" rx="166" ry="14" fill="#d0d7de" opacity="0.55"/>
+
+  <rect x="248" y="118" width="304" height="266" rx="34" fill="#eaeef2"/>
+  <rect x="244" y="110" width="304" height="266" rx="34" fill="#ffffff" stroke="#1f2328" stroke-width="4"/>
+  <rect x="280" y="108" width="232" height="18" rx="9" fill="#f6f8fa" stroke="#d0d7de" stroke-width="2"/>
+
+  <rect x="262" y="124" width="268" height="58" rx="22" fill="#f6f8fa" stroke="#d0d7de" stroke-width="2"/>
+  <ellipse cx="308" cy="153" rx="22" ry="17" fill="#ffffff" stroke="#1f2328" stroke-width="2.5"/>
+  <path d="M308 146 V155" stroke="#1f2328" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M302 150 A7.5 7.5 0 1 0 314 150" fill="none" stroke="#1f2328" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="428" y="132" width="88" height="34" rx="12" fill="#ffffff" stroke="#d0d7de" stroke-width="2"/>
+  <path d="M447 149 H497" stroke="#d0d7de" stroke-width="2" stroke-linecap="round"/>
+
+  <rect x="238" y="228" width="10" height="20" rx="5" fill="#1f2328"/>
+  <rect x="234" y="224" width="8" height="28" rx="4" fill="#d0d7de"/>
+
+  <rect x="270" y="205" width="260" height="12" rx="6" fill="#1f2328"/>
+
+  <path d="M292 215 H508 V307 Q508 343 472 343 H328 Q292 343 292 307 Z" fill="#d0d7de" opacity="0.45" transform="translate(5 5)"/>
+  <path d="M288 211 H512 V307 Q512 343 476 343 H324 Q288 343 288 307 Z" fill="#ffffff" stroke="#1f2328" stroke-width="2.5"/>
+
+  <text x="310" y="241" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#1f2328">TO-DO LIST</text>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1f2328">
+    <rect x="310" y="253" width="10" height="10" rx="2" fill="none" stroke="#1f2328" stroke-width="1.5"/>
+    <text x="330" y="262">Item 1</text>
+    <rect x="310" y="273" width="10" height="10" rx="2" fill="none" stroke="#1f2328" stroke-width="1.5"/>
+    <text x="330" y="282">Item 2</text>
+    <rect x="310" y="293" width="10" height="10" rx="2" fill="none" stroke="#1f2328" stroke-width="1.5"/>
+    <text x="330" y="302">Item 3</text>
+    <rect x="310" y="313" width="10" height="10" rx="2" fill="none" stroke="#1f2328" stroke-width="1.5"/>
+    <text x="330" y="322">Item 4</text>
+  </g>
+
+  <rect x="470" y="324" width="34" height="8" rx="4" fill="#0f9d94"/>
+</svg>
