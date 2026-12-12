@@ -1,0 +1,19 @@
+[package]
+name = "printwire"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+license = "MIT"
+description = "Printer driver toolkit; MXW01 BLE driver with status, text, images, labels"
+repository = "https://github.com/softovick/printwire-rs"
+keywords = ["printer", "thermal-printer", "bluetooth", "ble", "mxw01"]
+categories = ["hardware-support"]
+
+[dependencies]
+ab_glyph = "0.2"
+btleplug = "0.11"
+clap = { version = "4", features = ["derive"] }
+futures-util = "0.3"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif"] }
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "sync", "signal"] }
