@@ -456,18 +456,6 @@ fn print_mode(gray: bool, label: bool) -> (u8, u8) {
     (mode, 0x00)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn label_print_uses_gap_mode_and_zero_tail() {
-        assert_eq!(print_mode(false, true), (MODE_LABEL_GAP, 0x00));
-        assert_eq!(print_mode(false, false), (MODE_1BPP, 0x00));
-        assert_eq!(print_mode(true, true), (MODE_4BPP, 0x00));
-    }
-}
-
 impl Drop for Printer {
     fn drop(&mut self) {
         if let Some(pump) = self.pump.take() {
@@ -493,5 +481,17 @@ async fn wait_for(
             Ok(Err(broadcast::error::RecvError::Closed)) => return Err(Error::NotConnected),
             Err(_) => return Err(Error::Timeout(command)),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn label_print_uses_gap_mode_and_zero_tail() {
+        assert_eq!(print_mode(false, true), (MODE_LABEL_GAP, 0x00));
+        assert_eq!(print_mode(false, false), (MODE_1BPP, 0x00));
+        assert_eq!(print_mode(true, true), (MODE_4BPP, 0x00));
     }
 }
