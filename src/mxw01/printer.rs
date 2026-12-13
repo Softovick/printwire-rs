@@ -257,8 +257,8 @@ impl Printer {
         self.print_job(&bm, &job).await
     }
 
-    /// Prints one label. The first label must already be aligned under the
-    /// head: the printer has no gap sensor.
+    /// Prints one label in gap mode. The printer learns the pitch during
+    /// calibration and stops at the next gap; no blank gap rows are sent.
     pub async fn print_label(&self, bm: &Bitmap, job: Job) -> Result<()> {
         let job = job.normalized();
         if !job.paper.is_label() {
@@ -267,11 +267,27 @@ impl Printer {
                 job.paper.name
             )));
         }
-        let mut out = bm.center_label(job.paper.label_height)?;
-        out.append_blank(job.paper.gap);
+        let out = bm.center_label(job.paper.label_height)?;
         let mut job = job;
         job.feed = -1;
         self.print_job(&out, &job).await
+    }
+
+    /// Learns the label pitch and positions to the first gap. Requires label
+    /// paper with gaps; on continuous paper the printer cannot finish learning.
+    pub async fn calibrate(&self) -> Result<()> {
+        let mut rx = self.tx.subscribe();
+        self.write_raw(&CALIBRATE_FRAME).await?;
+        let ack = wait_for(&mut rx, CMD_LEARN, Duration::from_secs(30)).await?;
+        if !ack.is_empty() && ack[0] != 0 {
+            return Err(Error::Refused {
+                command: CMD_LEARN,
+                payload: ack,
+            });
+        }
+        sleep(Duration::from_millis(700)).await;
+        self.write_raw(&POSITION_FRAME).await?;
+        Ok(())
     }
 
     /// Prints `count` labels, calling `render` for each index.
@@ -322,16 +338,14 @@ impl Printer {
         }
         self.set_intensity(job.intensity).await?;
 
-        let mode = if bm.gray {
-            MODE_4BPP
-        } else {
-            MODE_1BPP_NO_EJECT
-        };
+        let label = job.paper.is_label();
+        let (mode, tail) = print_mode(bm.gray, label);
         let lines = bm.height;
         let mut rx = self.tx.subscribe();
-        self.write_control(
+        self.write_control_tail(
             CMD_PRINT,
             &[lines as u8, (lines >> 8) as u8, (WIDTH / 8) as u8, mode],
+            tail,
         )
         .await?;
         let ack = wait_for(&mut rx, CMD_PRINT, Duration::from_secs(3)).await?;
@@ -348,7 +362,7 @@ impl Printer {
         let checksum = self.stream(bm, pace).await?;
 
         let mut rx = self.tx.subscribe();
-        self.write_control(CMD_FLUSH, &[0]).await?;
+        self.write_control_tail(CMD_FLUSH, &[0], tail).await?;
         let per_line = if bm.gray { 40 } else { 15 };
         let timeout = Duration::from_secs(10) + Duration::from_millis(lines as u64 * per_line);
         let done = wait_for(&mut rx, CMD_COMPLETE, timeout).await?;
@@ -399,12 +413,17 @@ impl Printer {
     }
 
     async fn write_control(&self, command: u8, payload: &[u8]) -> Result<()> {
+        self.write_control_tail(command, payload, 0xFF).await
+    }
+
+    async fn write_control_tail(&self, command: u8, payload: &[u8], tail: u8) -> Result<()> {
+        self.write_raw(&frame_with_tail(command, payload, tail))
+            .await
+    }
+
+    async fn write_raw(&self, bytes: &[u8]) -> Result<()> {
         self.peripheral
-            .write(
-                &self.control,
-                &frame(command, payload),
-                WriteType::WithoutResponse,
-            )
+            .write(&self.control, bytes, WriteType::WithoutResponse)
             .await?;
         Ok(())
     }
@@ -423,6 +442,29 @@ impl Printer {
         let _ = self.peripheral.unsubscribe(&self.notify).await;
         self.peripheral.disconnect().await?;
         Ok(())
+    }
+}
+
+fn print_mode(gray: bool, label: bool) -> (u8, u8) {
+    let mode = if gray {
+        MODE_4BPP
+    } else if label {
+        MODE_LABEL_GAP
+    } else {
+        MODE_1BPP
+    };
+    (mode, 0x00)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn label_print_uses_gap_mode_and_zero_tail() {
+        assert_eq!(print_mode(false, true), (MODE_LABEL_GAP, 0x00));
+        assert_eq!(print_mode(false, false), (MODE_1BPP, 0x00));
+        assert_eq!(print_mode(true, true), (MODE_4BPP, 0x00));
     }
 }
 

@@ -37,6 +37,8 @@ enum Command {
     Battery,
     /// Show firmware version
     Version,
+    /// Learn label pitch and position to the first gap
+    Calibrate,
     /// Print text
     Text {
         #[arg(long, default_value = "roll58")]
@@ -135,6 +137,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             let printer = open(cli.addr.as_deref(), cli.timeout).await?;
             println!("{}", printer.version().await?);
             printer.close().await?;
+        }
+        Command::Calibrate => {
+            let printer = open(cli.addr.as_deref(), cli.timeout).await?;
+            printer.calibrate().await?;
+            printer.close().await?;
+            println!("calibrated");
         }
         Command::Text {
             paper,

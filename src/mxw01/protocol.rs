@@ -16,10 +16,16 @@ pub const CMD_CANCEL: u8 = 0xAC;
 pub const CMD_FLUSH: u8 = 0xAD;
 pub const CMD_PRINT_TYPE: u8 = 0xB0;
 pub const CMD_VERSION: u8 = 0xB1;
+pub const CMD_LEARN: u8 = 0xB2;
 
 pub const MODE_1BPP: u8 = 0x00;
-pub const MODE_1BPP_NO_EJECT: u8 = 0x01;
 pub const MODE_4BPP: u8 = 0x02;
+pub const MODE_LABEL_GAP: u8 = 0x03;
+
+/// Learn the label pitch and position to the first gap. The official app
+/// sends these two frames with a `00` footer; keep them byte-for-byte.
+pub const CALIBRATE_FRAME: [u8; 9] = [0x22, 0x21, CMD_LEARN, 0, 1, 0, 0, 0, 0];
+pub const POSITION_FRAME: [u8; 10] = [0x22, 0x21, CMD_FEED, 0, 2, 0, 0, 0, 0, 0];
 
 /// A notification frame from the printer.
 #[derive(Clone, Debug)]
@@ -30,12 +36,18 @@ pub struct Notification {
 
 /// Builds a command frame: 22 21 | cmd | 00 | len_le | payload | crc8 | ff.
 pub fn frame(command: u8, payload: &[u8]) -> Vec<u8> {
+    frame_with_tail(command, payload, 0xFF)
+}
+
+/// Builds a command with an explicit footer byte. The label-mode commands of
+/// the official app use `00` instead of `FF`.
+pub fn frame_with_tail(command: u8, payload: &[u8], tail: u8) -> Vec<u8> {
     let mut out = Vec::with_capacity(8 + payload.len());
     out.extend_from_slice(&[0x22, 0x21, command, 0x00]);
     out.extend_from_slice(&(payload.len() as u16).to_le_bytes());
     out.extend_from_slice(payload);
     out.push(crc8(payload));
-    out.push(0xFF);
+    out.push(tail);
     out
 }
 
@@ -74,4 +86,28 @@ pub(crate) fn crc8_update(mut c: u8, b: u8) -> u8 {
         };
     }
     c
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn calibration_frames_match_official_app() {
+        assert_eq!(
+            frame_with_tail(CMD_LEARN, &[0], 0),
+            vec![0x22, 0x21, 0xB2, 0, 1, 0, 0, 0, 0]
+        );
+        assert_eq!(
+            frame_with_tail(CMD_FEED, &[0, 0], 0),
+            vec![0x22, 0x21, 0xA3, 0, 2, 0, 0, 0, 0, 0]
+        );
+        assert_eq!(
+            CALIBRATE_FRAME.to_vec(),
+            frame_with_tail(CMD_LEARN, &[0], 0)
+        );
+        assert_eq!(
+            POSITION_FRAME.to_vec(),
+            frame_with_tail(CMD_FEED, &[0, 0], 0)
+        );
+    }
 }

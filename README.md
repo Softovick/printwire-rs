@@ -208,8 +208,11 @@ centered with white margins. Custom media can be described with `Paper`.
 | Resolution | 8 dots/mm |
 
 Printing sequence: `A9` request (lines, `0x30`, mode) → raster on
-`AE03` → `AD` flush → `AA` completion. Mode `0x00` ejects paper automatically,
-`0x01` (used here) does not, and `0x02` is 4bpp grayscale. The `AA` payload is
+`AE03` → `AD` flush → `AA` completion. Mode `0x00` is the normal 1bpp mode
+(used here), `0x01` leaves a longer paper tail on firmware `1.9.3.1.2`, `0x02`
+is 4bpp grayscale, and `0x03` is gap-label mode. Run `printwire calibrate` once
+on gap paper: it sends `B2` to learn the
+pitch, then `A3` to position to the first gap. The `AA` payload is
 `00 <crc8(raster)> <crc8(raster)>`; the driver compares it to what it sent.
 
 The status frame is indexed on the frame, not the payload: state `[6]`, supply

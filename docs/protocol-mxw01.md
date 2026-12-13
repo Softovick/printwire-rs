@@ -21,11 +21,12 @@ Scanning with an `AE30` service filter finds nothing.
 ## Command frame
 
 ```text
-22 21 | cmd | 00 | len_le(2) | payload | crc8(payload) | ff
+22 21 | cmd | 00 | len_le(2) | payload | crc8(payload) | tail
 ```
 
 CRC-8 uses polynomial `0x07`, initial value `0`, no reflection. The check
-vector `123456789` gives `F4`.
+vector `123456789` gives `F4`. Control commands use `ff` as the tail; print
+commands (`A9`, `AD`) and label calibration (`B2`) use `00`.
 
 ## Notifications
 
@@ -43,7 +44,7 @@ implementations wait for a byte that never arrives.
 | `A1` | send | `00` | read status |
 | `A1` | receive | status payload | status response |
 | `A2` | send | intensity | set head energy, `0..0xC0` |
-| `A3` | send | units LE16 | coarse paper feed; not used by this driver |
+| `A3` | send | units LE16 | coarse paper feed; zero positions to the next gap |
 | `A9` | send | lines LE16, `30`, mode | print request |
 | `A9` | receive | `00` | request accepted |
 | `AA` | receive | `00 crc crc` | printing finished; CRC-8 of received raster |
@@ -52,10 +53,12 @@ implementations wait for a byte that never arrives.
 | `AD` | send | `00` | raster complete |
 | `B0` | send/receive | `00` / type | printer type |
 | `B1` | send/receive | `00` / version | firmware version |
+| `B2` | send/receive | `00` / `00` | learn label pitch (gap calibration) |
 
-`A3` is deliberately not used: one unit is about 1.5 mm (12 rows), which is
-coarse and model-dependent. Feeding is implemented as blank raster rows at
-8 dots/mm, which is exact for text and label spacing.
+`A3` is not used for continuous feed: one unit is about 1.5 mm (12 rows),
+which is coarse and model-dependent. Blank raster rows at 8 dots/mm handle
+continuous spacing. For labels, `B2` learns the pitch and `A3` with a zero
+payload positions to the next gap.
 
 ## Status payload
 
@@ -77,9 +80,10 @@ flag. Use `AB` for battery percentage.
 
 | Mode | Meaning | Row size |
 |---|---|---:|
-| `00` | 1bpp, automatic eject | 48 bytes |
-| `01` | 1bpp, almost no automatic eject (used) | 48 bytes |
+| `00` | 1bpp, normal (used for continuous paper) | 48 bytes |
+| `01` | 1bpp, longer paper tail on 1.9.3.1.2 | 48 bytes |
 | `02` | 4bpp, 16 gray levels | 192 bytes |
+| `03` | 1bpp, gap label (used for label paper) | 48 bytes |
 
 1bpp: bit 0 is the leftmost pixel, set bit is ink.
 
@@ -119,6 +123,8 @@ driver computes it while sending and refuses to claim success on a mismatch.
 
 - The printer sleeps after about ten minutes without a connection. Scanning
   does not reset the timer; a connection does.
-- There is no gap sensor. Label spacing is positional.
+- Gap labels use the printer's gap sensor. Calibrate with `B2`, wait for its
+  reply, then send `A3` with a zero payload; printing uses mode `03`. Without
+  gap paper the printer cannot complete calibration.
 - Print width is fixed at 384 dots, 8 dots/mm (203 dpi); printable width is
   48 mm.
